@@ -14,8 +14,8 @@ TITLE:
 PROBLEM TYPE:
   PROBLEMTYPE: "Structure"
 IO:
-  STRUCT_STRESS: "Cauchy"
-  STRUCT_STRAIN: "log"
+  STRUCT_STRESS: "2pk"
+  STRUCT_STRAIN: gl
   STDOUTEVERY: 1 # template parameter
   VERBOSITY: minimal
 IO/RUNTIME VTK OUTPUT/STRUCTURE:
@@ -90,7 +90,7 @@ MATERIALS:
         MAX_ITER: 100
         RES_TOL: 1e-11
         INCR_TOL: 1e-11
-        DIVER_CONT: stop
+        DIVER_CONT: stop_and_request_step_reduction
       ERROR_REGISTRATION_SETTINGS:
         REGISTER_PLASTIC_STRAIN_INCR_OVERFLOW:
           False
