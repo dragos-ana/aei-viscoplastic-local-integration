@@ -7,7 +7,7 @@ from matplotlib.colors import Normalize
 from mpl_toolkits.axes_grid1.inset_locator import mark_inset
 from pathlib import Path
 
-plt.style.use("/data/ana/workspace/04_Utils/paper-matplotlib-figs.mplstyle")
+plt.style.use("./paper-matplotlib-figs.mplstyle")
 pt = 1.0 / 72.27  # point to inch
 cmame_data = {
     "paperheight": 745.4622 * pt,
@@ -16,14 +16,15 @@ cmame_data = {
 INSET_COLOR = "coral"  # "#191970"
 COLUMN_TITLE = {
     "ha": "center",
-    "va": "center",
+    "va": "center_baseline",
     "bbox": dict(
         facecolor="white",
         edgecolor="black",
-        linewidth=1.2,
-        boxstyle="round,pad=0.3",
+        linewidth=0.5,
+        boxstyle="square, pad=0.22",
     ),
 }
+STRUT = r"\rule[-0.3em]{0.01pt}{1.1em}"
 
 
 def get_hatch_for_level_float(num: float):
@@ -35,6 +36,15 @@ def get_hatch_for_level_float(num: float):
         return "/"
     elif 10.0 <= num:
         return "o"
+
+
+def column_center(ax, cax=None):
+    """Horizontal center of an axes (optionally including its colorbar) in figure coords."""
+    p = ax.get_position()
+    x0, x1 = p.x0, p.x1
+    if cax is not None:
+        x1 = cax.get_position().x1
+    return 0.5 * (x0 + x1)
 
 
 def plot_error_map(
@@ -138,10 +148,13 @@ def plot_error_map(
                 )
             )
 
-        # Draw connectors between inset and original plot
-        mark_inset(
+        patch, conn1, conn2 = mark_inset(
             ax, axins, loc1=2, loc2=4, fc="none", ec=INSET_COLOR, linestyle="solid"
         )
+
+        # Must be lower than the inset's axis zorder (0.5 with axisbelow=True, 1.5 otherwise)
+        for c in (conn1, conn2):
+            c.set_zorder(axins.xaxis.get_zorder() - 0.1)
 
         # Axis labels and tick labels
         axins.xaxis.label.set_color(INSET_COLOR)
@@ -161,7 +174,7 @@ def plot_error_map(
         y_curve = curve_data["ylim"][1] * np.sqrt(
             1 - (x_curve / curve_data["xlim"][1]) ** 2
         )
-        ax.plot(x_curve, y_curve, color="red", linewidth=1.5, linestyle="dotted")
+        ax.plot(x_curve, y_curve, color="red", linewidth=1.5, linestyle="dashed")
 
         # compute and output the ratio of evaluable "area" within the "area" delimited by the curve
         x_mask = (X >= curve_data["xlim"][0]) & (X <= curve_data["xlim"][1])
@@ -291,10 +304,10 @@ def plot_error_maps_paper():
             "lbwh_positioning": [0.85, 0.2, 0.05, 0.75],
             "height": 0.8,
             "loc": "upper right",
-            "xlim": (0.0, 0.008),
-            "xticklabels": (0, 0.008),
-            "ylim": (0.0, 10.00),
-            "yticklabels": (0, 10.00),
+            "xlim": (0.0, 0.01),
+            "xticklabels": (0, 0.01),
+            "ylim": (0.0, 1.00),
+            "yticklabels": (0, 1.00),
         },
     }
     plot_rate_column_three_subplots(
@@ -302,12 +315,6 @@ def plot_error_maps_paper():
         fig=fig,
         ax=ax,
         column_index=0,
-    )
-    fig.text(
-        0.25,
-        0.95,
-        r"High incrementation rate: $\dot{\Delta} = 1000\ \mathrm{s}^{-1}$",
-        **COLUMN_TITLE,
     )
 
     data_dict_low_incrementation_rate = {
@@ -358,15 +365,29 @@ def plot_error_maps_paper():
         ax=ax,
         column_index=1,
     )
-    fig.text(
-        0.75,
-        0.95,
-        r"Low incrementation rate: $\dot{\Delta} = 0.001\ \mathrm{s}^{-1}$",
-        **COLUMN_TITLE,
-    )
 
     plt.tight_layout()
     plt.subplots_adjust(top=0.9, hspace=0.5, wspace=0.5)
+    fig.canvas.draw()
+    ax_column_center_x = column_center(ax[0, 0])
+    ax_height_y = ax[0, 0].get_position().y1
+    fig.text(
+        ax_column_center_x,
+        ax_height_y + 0.075,
+        STRUT
+        + r"\textbf{High incrementation rate}: $\dot{\Delta} = 1000\ \mathrm{s}^{-1}$",
+        **COLUMN_TITLE,
+    )
+    ax_column_center_x = column_center(ax[0, 1])
+    ax_height_y = ax[0, 1].get_position().y1
+    fig.text(
+        ax_column_center_x,
+        ax_height_y + 0.075,
+        STRUT
+        + r"\textbf{Low incrementation rate}: $\dot{\Delta} = 0.001\ \mathrm{s}^{-1}$",
+        **COLUMN_TITLE,
+    )
+
     plt.savefig(
         str(pdf_file),
     )
@@ -543,7 +564,7 @@ def plot_error_maps_tension_only_yield_point():
         **COLUMN_TITLE,
     )
 
-    plt.tight_layout()
+    # plt.tight_layout()
     plt.subplots_adjust(top=0.9, hspace=0.5, wspace=0.5)
     plt.savefig(
         str(pdf_file),
@@ -717,7 +738,7 @@ def plot_error_maps_shear_only_yield_point():
         **COLUMN_TITLE,
     )
 
-    plt.tight_layout()
+    # plt.tight_layout()
     plt.subplots_adjust(top=0.9, hspace=0.5, wspace=0.5)
     plt.savefig(
         str(pdf_file),
@@ -891,7 +912,7 @@ def plot_error_maps_tension_shear_yield_point():
         **COLUMN_TITLE,
     )
 
-    plt.tight_layout()
+    # plt.tight_layout()
     plt.subplots_adjust(top=0.9, hspace=0.5, wspace=0.5)
     plt.savefig(
         str(pdf_file),
@@ -901,6 +922,6 @@ def plot_error_maps_tension_shear_yield_point():
 
 if __name__ == "__main__":
     plot_error_maps_paper()
-    plot_error_maps_tension_only_yield_point()
-    plot_error_maps_shear_only_yield_point()
-    plot_error_maps_tension_shear_yield_point()
+    # plot_error_maps_tension_only_yield_point()
+    # plot_error_maps_shear_only_yield_point()
+    # plot_error_maps_tension_shear_yield_point()
